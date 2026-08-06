@@ -51,11 +51,46 @@ jobs:
       - uses: actions/checkout@v4
 
       # Screen-capture data must never reach this repository.
+      #
+      # Match capture DATA precisely. A loose pattern like /snapshot/ also
+      # matches tools/snapshot.sh, which is source and must ship — a guard
+      # that cries wolf gets disabled, which is worse than no guard.
       - name: Refuse databases and capture logs
         run: |
           set -e
-          bad=$(git ls-files | grep -Ei '\.(db|sqlite3?)$|snapshot|install-log|app_names\.json' || true)
+          bad=$(git ls-files | grep -Ei \
+            -e '\.(db|sqlite|sqlite3)$' \
+            -e '\.db-(wal|shm|journal)$' \
+            -e '(^|/)retrace-snapshot' \
+            -e '(^|/)(install-log|snapshot-log)\.txt$' \
+            -e '(^|/)retrace-phase0-.*\.txt$' \
+            -e '(^|/)app_(names|icon_colors)\.json$' \
+            || true)
           if [ -n "$bad" ]; then
-            echo "Refusing: capture-derived files are tracked:"; echo "$bad"; exit 1
+            echo "Refusing: capture-derived files are tracked:"
+            echo "$bad" | sed 's/^/    /'
+            exit 1
           fi
           echo "No database or capture-log files tracked."
+
+      # The guard is only useful if it still fires. Prove it does.
+      - name: Self-test the guard
+        run: |
+          set -e
+          for name in leak.db data.sqlite3 retrace-snapshot.db app_names.json install-log.txt; do
+            echo x > "$name" && git add -f "$name"
+          done
+          bad=$(git ls-files | grep -Ei \
+            -e '\.(db|sqlite|sqlite3)$' \
+            -e '\.db-(wal|shm|journal)$' \
+            -e '(^|/)retrace-snapshot' \
+            -e '(^|/)(install-log|snapshot-log)\.txt$' \
+            -e '(^|/)retrace-phase0-.*\.txt$' \
+            -e '(^|/)app_(names|icon_colors)\.json$' \
+            || true)
+          count=$(echo "$bad" | grep -c . || true)
+          echo "guard caught $count/5 planted files:"; echo "$bad" | sed 's/^/    /'
+          [ "$count" -eq 5 ] || { echo "guard is not catching everything"; exit 1; }
+          # And confirm it does NOT flag legitimate source.
+          echo "$bad" | grep -q 'snapshot\.sh' && { echo "guard flags source"; exit 1; }
+          echo "guard works and does not flag tools/snapshot.sh"
