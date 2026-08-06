@@ -1,0 +1,41 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Local configuration — never commit a personal deny-list or DB path
+retrace_mcp.toml
+test_config.toml
+
+# Generated test fixtures
+tests/fixture.db
+tests/fixture.db-*
+tests/fixture_config.toml
+
+# NEVER COMMIT THESE.
+# Any SQLite file here is, or is derived from, real screen-capture data:
+# OCR'd text of everything that was on someone's screen.
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+# Snapshot DATA (not tools/snapshot.sh, which is source and must ship).
+*snapshot*.db
+retrace-snapshot*
+# Logs and reports produced by the tooling; these quote captured text.
+retrace-phase0-report.txt
+retrace-phase0-probe2.txt
+retrace-defaults.txt
+install-log.txt
+snapshot-log.txt
+# Copied out of a user's Retrace storage root.
+app_names.json
+app_icon_colors.json
+
+.DS_Store

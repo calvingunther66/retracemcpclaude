@@ -1,0 +1,125 @@
+# retrace-mcp configuration
+#
+# This server gives any connected MCP client complete plaintext read access to
+# everything Retrace has captured. Treat this file as the primary control.
+# Changes take effect on server restart.
+
+[database]
+path = "~/Library/Application Support/Retrace/retrace.db"
+
+
+[privacy]
+
+# ---------------------------------------------------------------------------
+# Apps excluded entirely. Applied as a WHERE filter inside every tool's SQL,
+# never as a post-filter, so excluded rows never enter a result set and never
+# consume a LIMIT slot.
+# ---------------------------------------------------------------------------
+exclude_bundles = [
+  # --- password managers -----------------------------------------------
+  "com.1password.1password",            # 1Password 8
+  "com.1password.browser-helper",
+  "com.agilebits.onepassword7",
+  "com.agilebits.onepassword4",
+  "com.bitwarden.desktop",
+  "com.lastpass.LastPass",
+  "com.lastpass.lastpassmacdesktop",
+  "com.dashlane.Dashlane",
+  "com.dashlane.dashlanephonefinal",
+  "org.keepassxc.keepassxc",
+  "com.jflischeff.MacPass",
+  "me.proton.pass.electron",
+  "com.nordsecurity.nordpass",
+  "in.sinew.Enpass-Desktop",
+  "com.roboform.RoboForm",
+  "com.apple.Passwords",                # macOS Passwords app
+
+  # --- terminals --------------------------------------------------------
+  # Terminals show secrets in the clear: keys echoed by a command, tokens in
+  # an error message, anything pasted. All of it gets OCR'd into plaintext.
+  # Cost of excluding: Claude can no longer answer "what was that command I
+  # ran earlier". Delete these lines if you want that back.
+  "com.apple.Terminal",
+  "com.googlecode.iterm2",
+  "dev.warp.Warp-Stable",
+  "com.mitchellh.ghostty",
+  "io.alacritty",
+  "net.kovidgoyal.kitty",
+  "com.github.wez.wezterm",
+  "co.zeit.hyper",
+
+  # --- banking / finance ------------------------------------------------
+  "com.quicken.Quicken",
+  "com.intuit.quickbooks.mac",
+  "com.intuit.QuickBooksLink",
+  "com.ynab.YNAB",
+  "com.coinbase.Coinbase",
+  "com.robinhood.Robinhood",
+  "com.paypal.here",
+  "com.stripe.dashboard",
+
+  # Not excluded by default — you declined this one during setup, but it has
+  # already appeared in your capture. Uncomment to exclude:
+  # "com.apple.keychainaccess",
+]
+
+# ---------------------------------------------------------------------------
+# URL substrings excluded. THIS IS THE ONE THAT MATTERS FOR BANKING.
+#
+# Banking, webmail and health portals almost always run inside a browser under
+# an allowed bundle ID (com.google.Chrome), so excluding bundles alone does
+# nothing for them. Matching is case-sensitive substring; SQL wildcards in the
+# pattern are escaped and matched literally.
+# ---------------------------------------------------------------------------
+exclude_url_patterns = [
+  "chase.com",
+  "bankofamerica.com",
+  "wellsfargo.com",
+  "citi.com",
+  "capitalone.com",
+  "usbank.com",
+  "schwab.com",
+  "fidelity.com",
+  "vanguard.com",
+  "etrade.com",
+  "coinbase.com",
+  "paypal.com",
+  "venmo.com",
+  "wise.com",
+  "stripe.com/dashboard",
+  "mint.com",
+  "1password.com",
+  "bitwarden.com",
+  "lastpass.com",
+  "myhealth",
+  "patientportal",
+]
+
+# ---------------------------------------------------------------------------
+# Window-title substrings excluded. Catches native app windows and browser
+# tabs whose URL was not captured.
+# ---------------------------------------------------------------------------
+exclude_window_patterns = [
+  "1Password",
+  "Bitwarden",
+  "KeePass",
+  "Keychain Access",
+  "Online Banking",
+  "Bank of",
+  "Sign in",
+  "Log in",
+  # Shell sessions hosted inside another app (tmux in a GUI, a terminal pane
+  # in an editor) keep the shell name in the window title, so this catches
+  # what the bundle list above cannot.
+  "— -zsh",
+  "— -bash",
+  "— fish",
+]
+
+# Honour Retrace's own 'hidden' tag: segments you hid in its UI stay hidden
+# here too.
+exclude_hidden_segments = true
+
+# Skip rows whose snippet is phrase-redaction ciphertext ('rtx1.' prefix).
+# Currently inactive on this machine (0 matching rows), kept as insurance.
+skip_redacted = true
